@@ -87,6 +87,135 @@ The result of <<ex-plus>> is displayed below.
 include::example$paragraph.adoc[tag=hb]
 ====
 
+You might assume, then, that you can create sequential line breaks using the line break markup on a line by itself:
+
+[source]
+----
++
++
+----
+
+However, the plus signs get carried over to the output. Why does that happen?
+
+While it’s true that a space followed by a plus at the end of the line marks a hard line break, that gets superseded by the rule that a space at the beginning of the line creates a literal paragraph. Literal paragraphs and blocks don’t get the hard line break substitution, which explains why the `+` remains in the output.
+
+This use case perfectly illustrates how attributes can be effectively used as fillers to create sequential line breaks. There are a couple of attributes that apply here.
+
+=== Single-width spaces
+
+You could use a non-breaking space to start the line:
+
+[#ex-nbsp]
+----
+{nbsp} +
+{nbsp} +
+----
+
+Using the HTML backend, you get:
+
+[,html]
+----
+<div class="paragraph"><p>&#160;<br>
+&#160;<br></p></div>
+----
+
+Alternatively, you can use a regular space:
+
+----
+{sp} +
+{sp} +
+----
+
+That renders as:
+
+[,html]
+----
+<div class="paragraph"><p> <br>
+ <br></p></div>
+----
+
+The only downside in these cases is that you get a physical space in the output, which is selectable.
+
+=== Zero-width space
+
+Instead, you can use a zero-width space:
+
+----
+{zwsp} +
+{zwsp} +
+----
+
+That will give you the following output:
+
+[,html]
+----
+<div class="paragraph"><p>&#8203;<br>
+&#8203;<br></p></div>
+----
+
+While the HTML source contains an entity before the +<br>+, it is not visible (or selectable) in the browser.
+
+=== Empty
+
+But the best solution is no space at all. For that, there's the empty attribute:
+
+[source]
+----
+{empty} +
+{empty} +
+----
+
+That gives you exactly the output you want:
+
+[,html]
+----
+<div class="paragraph"><p><br>
+<br></p></div>
+----
+
+=== Defining a blank line (bl) alias
+
+If you want to make the source more semantic, you can define an attribute to serve as an alias for a blank line:
+
+[source]
+----
+:bl: pass:[ +]
+----
+
+Now you can type:
+
+[source]
+----
+{bl}
+{bl}
+----
+
+Voila! You get the same output as when using `{empty} +`.
+
+=== Blank lines using a verse
+
+If you want to get blank lines at the boundaries of a verse block, or as the sole content of a verse block, you can use the zero-width space on a line by itself:
+
+[source]
+----
+[verse]
+{zwsp}
+{zwsp}
+----
+
+That will give you the output:
+
+[,html]
+----
+<div class="verseblock">
+<pre class="content">&#8203;
+&#8203;</pre>
+<div class="attribution">
+</div></div>
+----
+
+The empty attribute does not work in this case since the verse content gets trimmed.
+
 [#per-block]
 == hardbreaks option
 
