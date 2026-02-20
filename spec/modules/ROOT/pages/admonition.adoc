@@ -1,0 +1,127 @@
+= Admonition
+
+== Description
+
+An *admonition* is a block element used to draw attention to specific information, such as notes, tips, or warnings.
+It can be expressed in two structural forms: as a shorthand (implicit) block or as a delimited (explicit) block.
+
+AsciiDoc supports five built-in admonition types: `NOTE`, `TIP`, `IMPORTANT`, `WARNING`, and `CAUTION`.
+
+=== Syntax examples
+
+.A shorthand admonition
+[,asciidoc]
+----
+NOTE: This is a shorthand note.
+----
+
+.A delimited admonition
+[,asciidoc]
+----
+[TIP]
+====
+This is a delimited tip.
+It can contain multiple blocks.
+
+* Like this list.
+====
+----
+
+.A paragraph-style admonition
+[,asciidoc]
+----
+[WARNING]
+This is a paragraph-style warning.
+It is treated as an admonition because of the style attribute.
+----
+
+== Form, content model, and context
+
+[cols="2h,4"]
+|===
+|Element type |block
+|Structural form |delimited, paragraph
+|Content model |compound
+|Permitted content |any block except sections
+|Permitted parents |document (if document has no sections), preamble, compound block, list item, table cell
+|DOM interface |Admonition
+|===
+
+== Attributes and metadata
+
+An admonition can accept the following built-in attributes and metadata forms:
+
+* Block title
+* id
+* role(s)
+* options
+* variant (note, tip, important, warning, caution)
+
+== Grammar
+
+// TODO: Define PEG grammar for admonitions
+
+== ASG schema and examples
+
+The ASG schema for an admonition is a specialization of a parent block.
+
+.ASG schema
+[,json]
+----
+"admonition": {
+  "type": "object",
+  "allOf": [{ "$ref": "#/$defs/abstractBlock" }],
+  "unevaluatedProperties": false,
+  "required": ["name", "variant", "form"],
+  "properties": {
+    "name": {
+      "type": "string",
+      "constant": "admonition"
+    },
+    "variant": {
+      "type": "string",
+      "enum": ["note", "tip", "important", "warning", "caution"]
+    },
+    "form": {
+      "type": "string",
+      "enum": ["delimited", "paragraph"]
+    },
+    "delimiter": {
+      "type": "string"
+    },
+    "blocks": { "$ref": "#/$defs/nonSectionBlockBody" }
+  },
+  "if": {
+    "properties": { "form": { "const": "delimited" } }
+  },
+  "then": {
+    "required": ["delimiter"]
+  }
+}
+----
+
+Here's an example of an ASG node for a shorthand note:
+
+.ASG example (shorthand)
+[,json]
+----
+{
+  "name": "admonition",
+  "type": "block",
+  "variant": "note",
+  "form": "paragraph",
+  "blocks": [
+    {
+      "name": "paragraph",
+      "type": "block",
+      "inlines": [
+        {
+          "name": "text",
+          "type": "string",
+          "value": "This is a shorthand note."
+        }
+      ]
+    }
+  ]
+}
+----
