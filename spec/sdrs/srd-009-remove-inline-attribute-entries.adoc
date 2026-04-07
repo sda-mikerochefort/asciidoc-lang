@@ -1,0 +1,119 @@
+= SDR-9: Remove inline attribute entries from the AsciiDoc language
+
+[horizontal]
+Related issues::
+* https://gitlab.eclipse.org/eclipse/asciidoc-lang/asciidoc-lang/-/issues/57[asciidoc-lang#57]
+
+== Context
+
+As stated in the AsciiDoc documentation, inline attribute entries usage is strongly discouraged:
+
+> You’re strongly discouraged from using inline attribute entries unless you understand their limitations,
+> or they are a last resort for fulfilling a use case.
+> It’s very likely that this functionality will be removed from the AsciiDoc language since its behavior is difficult to define.
+-- https://docs.asciidoctor.org/asciidoc/latest/attributes/inline-attribute-entries/
+
+In fact, inline attribute entries don't fit well with the AsciiDoc model since inline attribute assignments are processed in a different phase than attribute entry lines.
+We believe that attributes should be not defined with this level of granularity, and certainly not inline.
+
+However, this feature is useful for setting or unsetting an attribute in places where attribute entry lines are not permitted, such as in a regular table cell or a list item.
+In practice, this feature is mainly used to modify the style of a table cell (notably the background color).
+We are planning to allow table cells to have roles, which is how cell colors will be handled.
+We are also considering allowing a role to be set per list item.
+
+== Accepted decision
+
+The specification will state that this feature is no longer part of the language.
+This decision was made both to make the syntax more consistent and to make writing an implementation easier.
+
+== Decision summary
+
+// QUESTION: should we provide factual evidence in this section to support the decision to remove this feature from the language?
+
+== Rejected alternative
+
+////
+Is it worth considering alternative solutions if we are convinced that declaring attributes with this level of granularity and inline is a bad idea?
+
+Limiting the scope or partially removing the feature doesn’t make much sense,
+as it results in a breaking change while not really simplifying implementation work,
+since the syntax would still need to be handled in some form.
+
+As for improving the syntax, that would require a lot of thought—perhaps for little gain...
+////
+
+== Backwards compatibility
+
+With the removal of this syntax, the following notation won't get interpreted:
+
+[,asciidoc]
+{set:name:value}
+
+// QUESTION: should implementations produce a warning? should the parser remove {set:name:value} or treat it as plain text?
+////
+Consider the following example:
+[,asciidoc]
+----
+|====
+|turquoise{set:cellbgcolor:#99dddd}
+|orange{set:cellbgcolor:#f6c682}
+|purple{set:cellbgcolor:#d4b4de}
+|====
+----
+
+Before the removal of this syntax, an AsciiDoc processor would produce something like:
+[,html]
+----
+<table>
+<tbody>
+<tr>
+<td style="background-color: #99dddd;">turquoise</td>
+</tr>
+<tr>
+<td style="background-color: #f6c682;">orange</td>
+</tr>
+<tr>
+<td style="background-color: #d4b4de;">purple</td>
+</tr>
+</tbody>
+</table>
+----
+
+With the remove of this syntax, and if the parser doesn't interpret it, it will produce:
+
+[,html]
+----
+<table>
+<tbody>
+<tr>
+<td>turquoise{set:cellbgcolor:#99dddd}</td>
+</tr>
+<tr>
+<td>orange{set:cellbgcolor:#f6c682}</td>
+</tr>
+<tr>
+<td>purple{set:cellbgcolor:#d4b4de}</td>
+</tr>
+</tbody>
+</table>
+----
+
+If we do interpret it but don't process it, it will produce:
+
+[,html]
+----
+<table>
+<tbody>
+<tr>
+<td>turquoise</td>
+</tr>
+<tr>
+<td>orange</td>
+</tr>
+<tr>
+<td>purple</td>
+</tr>
+</tbody>
+</table>
+----
+////
