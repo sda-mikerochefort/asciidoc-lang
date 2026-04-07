@@ -1,0 +1,160 @@
+= Description List
+
+== Description
+
+A *description list* (also known as an association list or definition list) is a collection of one or more terms, each followed by a description.
+A description list is a compound block element.
+
+=== Syntax examples
+
+.A simple description list
+[,asciidoc]
+----
+Term 1:: Description 1
+Term 2:: Description 2
+----
+
+.Multiple terms sharing a description
+[,asciidoc]
+----
+Term 1::
+Term 2::
+Description for both terms.
+----
+
+.A nested description list
+[,asciidoc]
+----
+Parent::
+Child::: Sub-description
+----
+
+== Form, content model, and context
+
+[cols="2h,4"]
+|===
+|Element type |block
+|Structural form |dlist
+|Content model |dlist
+|Permitted content |one or more dlist items
+|Permitted parents |document (if document has no sections), preamble, compound block, list item, table cell
+|DOM interface |DescriptionList
+|===
+
+=== Description list item
+
+A *description list item* consists of one or more terms and a description.
+
+[cols="2h,4"]
+|===
+|Element type |block
+|Structural form |dlist item
+|Content model |compound
+|Permitted content |one or more terms, followed by one or more blocks
+|DOM interface |DescriptionListItem
+|===
+
+== Attributes and metadata
+
+A description list can accept the following built-in attributes and metadata forms:
+
+* Block title
+* id
+* role(s)
+* options
+
+== Grammar
+
+// TODO: Define grammar
+
+== ASG schema and examples
+
+The ASG schema for a description list consists of a `dlist` node containing `dlistItem` nodes.
+
+.ASG schema (dlist)
+[,json]
+----
+"dlist": {
+  "type": "object",
+  "allOf": [{ "$ref": "#/$defs/abstractBlock" }],
+  "unevaluatedProperties": false,
+  "required": ["name", "marker", "items"],
+  "properties": {
+    "name": {
+      "type": "string",
+      "constant": "dlist"
+    },
+    "marker": {
+      "type": "string"
+    },
+    "items": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/dlistItem" },
+      "minItems": 1
+    }
+  }
+}
+----
+
+.ASG schema (dlistItem)
+[,json]
+----
+"dlistItem": {
+  "type": "object",
+  "allOf": [{ "$ref": "#/$defs/abstractListItem" }],
+  "unevaluatedProperties": false,
+  "required": ["name", "terms"],
+  "properties": {
+    "name": {
+      "type": "string",
+      "constant": "dlistItem"
+    },
+    "terms": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/inlines" },
+      "minItems": 1
+    }
+  }
+}
+----
+
+Here's an example of an ASG node for a simple description list:
+
+.ASG example
+[,json]
+----
+{
+  "name": "dlist",
+  "type": "block",
+  "marker": "::",
+  "items": [
+    {
+      "name": "dlistItem",
+      "type": "block",
+      "marker": "::",
+      "terms": [
+        [
+          {
+            "name": "text",
+            "type": "string",
+            "value": "Term 1"
+          }
+        ]
+      ],
+      "blocks": [
+        {
+          "name": "paragraph",
+          "type": "block",
+          "inlines": [
+            {
+              "name": "text",
+              "type": "string",
+              "value": "Description 1"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+----

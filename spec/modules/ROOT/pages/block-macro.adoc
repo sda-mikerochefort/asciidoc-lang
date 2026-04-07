@@ -1,0 +1,86 @@
+= Block Macro
+
+== Description
+
+A *block macro* is a specialized block element that is identified by its name and a target.
+Most block macros follow the named block macro form: `name::target[attrlist]`.
+
+Built-in block macros include `audio`, `video`, `image`, and `toc`.
+
+=== Syntax examples
+
+.An image block macro
+[,asciidoc]
+----
+image::logo.png[Asciidoctrine Logo]
+----
+
+.A table of contents block macro
+[,asciidoc]
+----
+toc::[]
+----
+
+== Form, content model, and context
+
+[cols="2h,4"]
+|===
+|Element type |block
+|Structural form |macro
+|Content model |empty
+|Permitted content |none (parameters are provided in the macro target and attribute list)
+|Permitted parents |document (if document has no sections), preamble, compound block, list item, table cell
+|DOM interface |BlockMacro
+|===
+
+== Attributes and metadata
+
+Block macros can accept block metadata (title, id, role, options) placed above the macro line.
+
+== Table of Contents (TOC) macro
+
+The `toc` macro is used to insert the intrinsic table of contents at a specific location in the document.
+
+* **Macro name**: `toc`
+* **Target**: forbidden (must be empty)
+* **Attribute list**: optional
+
+== ASG schema and examples
+
+The ASG schema for a block macro is as follows:
+
+.ASG schema
+[,json]
+----
+"blockMacro": {
+  "type": "object",
+  "allOf": [{ "$ref": "#/$defs/abstractBlock" }],
+  "unevaluatedProperties": false,
+  "required": ["name", "form"],
+  "properties": {
+    "name": {
+      "type": "string",
+      "enum": ["audio", "video", "image", "toc"]
+    },
+    "form": {
+      "type": "string",
+      "const": "macro"
+    },
+    "target": {
+      "type": "string"
+    }
+  }
+}
+----
+
+Here's an example of an ASG node for a TOC macro:
+
+.ASG example (TOC)
+[,json]
+----
+{
+  "name": "toc",
+  "type": "block",
+  "form": "macro"
+}
+----

@@ -1,0 +1,117 @@
+= Literal Block
+
+== Description
+
+A *literal block* displays text exactly as it appears in the source.
+It treats the content as preformatted text, preserving line endings and using a fixed-width font in the output.
+Only special characters and callouts are replaced by default.
+
+Literal blocks can be expressed in three structural forms:
+1.  **Indented**: By indenting every line of a paragraph by one or more spaces or tabs.
+2.  **Delimited**: By enclosing the content between `....` delimiter lines.
+3.  **Styled Paragraph**: By applying the `literal` style attribute to a paragraph.
+
+=== Syntax examples
+
+.An indented literal block
+[,asciidoc]
+----
+  This is an indented literal block.
+  It continues as long as lines are indented.
+----
+
+.A delimited literal block
+[,asciidoc]
+----
+....
+This is a delimited literal block.
+It can contain any text.
+....
+----
+
+.A styled literal block
+[,asciidoc]
+----
+[literal]
+This paragraph is treated as a literal block.
+----
+
+== Form, content model, and context
+
+[cols="2h,4"]
+|===
+|Element type |block
+|Structural form |indented, delimited, paragraph
+|Content model |verbatim
+|Permitted content |text, callouts
+|Permitted parents |document (if document has no sections), preamble, compound block, list item, table cell
+|DOM interface |Literal
+|===
+
+== Attributes and metadata
+
+A literal block can accept the following built-in attributes and metadata forms:
+
+* Block title
+* id
+* role(s)
+* options
+* indent
+
+== Grammar
+
+// TODO: Define grammar
+
+== ASG schema and examples
+
+The ASG schema for a literal block is a leaf block.
+
+.ASG schema
+[,json]
+----
+"literal": {
+  "type": "object",
+  "allOf": [{ "$ref": "#/$defs/abstractBlock" }],
+  "unevaluatedProperties": false,
+  "required": ["name", "form"],
+  "properties": {
+    "name": {
+      "type": "string",
+      "constant": "literal"
+    },
+    "form": {
+      "type": "string",
+      "enum": ["delimited", "indented", "paragraph"]
+    },
+    "delimiter": {
+      "type": "string"
+    },
+    "inlines": { "$ref": "#/$defs/inlines" }
+  },
+  "if": {
+    "properties": { "form": { "const": "delimited" } }
+  },
+  "then": {
+    "required": ["delimiter"]
+  }
+}
+----
+
+Here's an example of an ASG node for an indented literal block:
+
+.ASG example (indented)
+[,json]
+----
+{
+  "name": "literal",
+  "type": "block",
+  "form": "indented",
+  "inlines": [
+    {
+      "name": "text",
+      "type": "string",
+      "value": "This is an indented literal block."
+    }
+  ]
+}
+----
