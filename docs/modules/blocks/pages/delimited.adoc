@@ -30,6 +30,7 @@ To understand how delimited blocks work, it's important to understand structural
 == Linewise delimiters
 
 A delimited block is characterized by a pair of congruent linewise delimiters.
+With the exception of table blocks, whose delimiter lines always start with the cell delimiter, delimiter lines must consist of a single repeating character.
 The opening and closing delimiter must match exactly, both in length and in sequence of characters.
 These delimiters, sometimes referred to as fences, enclose the content and explicitly mark its boundaries.
 Within the boundaries of a delimited block, you can enter any content or empty lines.
