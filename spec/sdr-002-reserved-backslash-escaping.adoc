@@ -1,0 +1,158 @@
+= SDR-2: Apply Reserved Backslash Escaping
+
+== Accepted decision
+
+The specification will replace contextual backslash escaping with reserved backslash escaping in the AsciiDoc language.
+
+== Decision summary
+
+Backslash escaping was contextual in the AsciiDoc language.
+That is, a backslash character is only treated as meaningful if it precedes a markup character that would be interpreted as being part of a markup sequence.
+For example, `pass:[\*stars*]` becomes `\*stars*`, but if the backslash weren't present it would be interpreted as `*stars*`.
+If the backslash is used in front of a character that isn't ultimately part of a markup sequence (i.e., doesn't match a grammar rule), such as `\*one star`, the input remains as is, `\*one star`.
+Contextual backslash escaping puts the onus on the writer to track where the markup character is being used and whether that usage gives it special meaning.
+Expecting the writer to take on this responsibility makes backslash escaping feel unreliable.
+Writers often avoid using this escaping mechanism and resort to more brute-force methods such as inline passthroughs.
+
+After exploring various backslash escaping strategies, the reserved backslash escaping mechanism was selected as the best compromise for escaping markup in the AsciiDoc language.
+With reserved backslash escaping, a backslash used in front of any reserved markup character is always consumed regardless of whether it's in a markup sequence or not.
+If a backslash is used in front of any non-reserved character, the backslash is left as is (`\n is a line feed; \* is an asterisk` becomes `\n is a line feed; * is an asterisk`).
+A literal backlash in front of a reserved markup character has to itself be escaped (`pass:[\\*word*]` becomes `\<strong>word</strong>`); otherwise, a standalone backslash can be written as `\\` or `\`.
+
+By choosing reserved backslash escaping, the writer no longer has to worry about escaped markup that doesn't match a syntax rule, but also won't be faced with the Windows file path problem.
+The only thing that still must be considered is that escaping markup could cause different markup to be found, which then must be escaped.
+
+== Language change examples
+
+Reserved backslash escaping requires a clear set of inline markup characters being identified as reserved.
+The reserved inline characters in AsciiDoc are:
+
+.Reserved inline markup characters
+[,asciidoc]
+----
+\ ` _ * # $ + ~ ^ : = & / | ' " [ < ( {
+----
+
+It isn't necessary to escape the closing bracket of a markup sequence, hence why those characters are not listed as reserved.
+When a backslash precedes an inline markup character, that character is left uninterpreted and displayed as that character in the output.
+
+|===
+|Source |Output
+
+|A +\*word*+ and ++\*\*mo**++re and m++\*\*o**++re
+|A \*word* and \\**mo**re and m\\**o**re
+
+|A +\_word_+ and ++\_\_mor__++e and m++\_\_o__++re
+|A \_word_ and \__mor__e and m\__o__re
+
+|A +\`word`+ and m++\`\`o``++re
+|A \`word` and m\``o``re
+
+|A +\#word#+ and m++\#\#o##++re
+|A \#word# and m\\##o##re
+
+|A +\'`word\`'+ and +\"`word`"+
+|A \'`word\`' and \"`word`"
+
+|A wor++\^d^++ and wor++\~d~++
+|A wor\^d^ and wor\~d~
+|===
+
+The backslash also prevents the processing of inline characters that are subject to replacements, such as the ellipsis and apostrophe as well as numeric (Unicode), HTML, and XML character references.
+For example:
+
+* This escaped ellipsis `+\...+` is displayed as \... instead of ...
+* This escaped copyright symbol `+\(C)+` is displayed as \(C) instead of (C)
+* These escaped character references `+\&#x20AC;+` and `+\&#9674;+` are displayed as \&#x20AC; and \&#9674; instead of &#x20AC; and &#9674;
+
+The backslash prevents inline macros and attribute references from being interpreted.
+
+|===
+|Source |Output
+
+|An +\{attribute-ref}+
+|An \{attribute-ref}
+
+|Named inline macro +\image:photo.jpg[]+
+|Named inline macro \image:photo.jpg[]
+
+|Xref shorthand macro +\<<text>>+
+|Xref shorthand macro \<<text>>
+
+|Autolink macro +\https://example.org#__see__more+
+|Autolink macro \https://example.org#\__see__more
+// This scenario needs to be addressed
+
+|URL macro +\https://example.org#__see__more[Click]+
+|URL macro +https://example.org#__see__more[Click]+
+// This scenario needs to be addressed
+|===
+
+Reserved backslash escaping also requires a clear set of block-level constructs being identified as reserved.
+The reserved block-level constructs in AsciiDoc are:
+
+.Reserved block-level markup constructs
+* preprocessor directive (`\include::target[]`)
+* block macro (`\image::target[]`)
+* list item (`\* is an asterisk`, `\. is a dot`, `\- [ ] is a hyphen`)
+* dlist term (`\App:: is a Ruby namespace`)
+* heading (`\= is an equals sign`)
+* block title (`\.is a dot directly adjacent to a character`)
+* delimiter line (`\\____`, `\----`)
+
+When a backslash is at the start position of a line, it will escape the block-level interpretation of that line.
+For example, a backslash placed at the start position of a new line followed by one or more spaces and then text, will cause the line to be interpreted as a regular paragraph and not a literal paragraph.
+
+.Escaped literal paragraph
+[,asciidoc]
+----
+\  This indented line will be interpreted as a regular paragraph
+----
+
+A backslash at the start of a line followed by list item markup will cause the line to be interpreted as a regular paragraph, not a list item.
+Note that the characters following the backslash will be interpreted according to the inline grammar rules.
+For example, three sequential dots will be replaced with an ellipsis and three asterisks will be converted to one bold asterisk.
+
+.Escaped list items
+[,asciidoc]
+----
+* Interpreted as list item
+
+\** Interpreted as regular paragraph content preceded by two asterisks
+
+.. Interpreted as list item
+
+\... Interpreted as regular paragraph content preceded by an ellipses
+
+* Interpreted as list item
+  ** Interpreted as list item
+\ ** Escapes list item interpretation but is it then interpreted as a literal paragraph or regular paragraph?
+----
+
+The inline parser takes over one a delimiter line is escaped as well.
+Therefore, any markup characters will be interpreted in the context of a paragraph.
+For example, `+\****+` will result in ****.
+
+.Escaped block delimiter lines
+[,asciidoc]
+----
+\____
+\****
+\....
+\====
+\----
+\~~~~
+\--
+\++++
+\////
+----
+
+To view the complete discussion leading to this decision, including additional reasoning, requirement, questions, and discarded alternatives, see https://gitlab.eclipse.org/eclipse/asciidoc-lang/asciidoc-lang/-/issues/25[issue #25].
+
+== Backwards compatibility
+
+Previously, AsciiDoc required that the opening unconstrained mark be double escaped (`+\\**sta**rs+`).
+However, this is both context-dependent and didn't apply consistently to all opening unconstrained marks.
+Now, using reserved backslash escaping, the example `+\\**sta**rs+` would result in {backslash}**sta**rs because two backslashes is the markup for a literal backslash.
+Therefore, we have to change this double escaped rule for opening unconstrained marks rule to be a single backslash for each opening markup character in an unconstrained set (e.g. `+\*\*stars**+`).
+This will introduce a slight incompatibility, but one that is reasonable to explain and to justify with the goal of making backslash escaping stable.
