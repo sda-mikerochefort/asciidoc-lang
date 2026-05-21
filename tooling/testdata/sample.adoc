@@ -1,0 +1,109 @@
+= AsciiDoc Sampler: A Whirlwind Tour
+Jane Doe <jane@example.com>; John Smith
+v1.2.0, 2026-05-21: First public release
+:doctype: article
+:toc:
+:toclevels: 3
+:source-language: go
+:idprefix:
+:idseparator: -
+
+A short *introductory* paragraph that demonstrates _emphasis_, `monospaced`,
+^superscript^, ~subscript~, #marked text#, and {doctitle} attribute refs.
+
+Hard line breaks work too: +
+this text starts on a new line.
+
+== Block Examples
+
+This first section shows the common delimited block types.
+
+.Source listing
+[source,go]
+----
+package main
+
+import "fmt"
+
+func main() {
+    fmt.Println("hello, asciidoc")
+}
+----
+
+.A literal paragraph
+    This is a literal paragraph.
+    Lines are preserved verbatim,
+    including any *un-interpreted markup*.
+
+NOTE: Admonitions can be written as a single-line paragraph or as a
+delimited block.
+
+[WARNING]
+====
+This is a block-style admonition with a *bold* word inside.
+====
+
+.A sidebar
+****
+Sidebars are visually distinct callouts.
+They support _inline_ formatting just like paragraphs.
+****
+
+[quote, Sun Tzu, The Art of War]
+____
+All warfare is based on deception.
+____
+
+== Lists
+
+.Unordered list with nesting
+* First item
+* Second item
+** Nested under second
+** Another nested item
+* Third item
+
+.Ordered list
+. Step one
+. Step two
+.. Sub-step
+. Step three
+
+.Checklist
+* [x] Done
+* [ ] Not done yet
+
+Description list::
+A description list pairs a term with a definition.
+Another term::
+With its own definition.
+
+== Cross References and Links
+
+This paragraph links to the <<block-examples>> section above using an
+xref, and links to https://asciidoc.org[the AsciiDoc home page] via a URL
+macro.
+
+[#custom-anchor]
+This paragraph has a custom anchor; you can xref:custom-anchor[link here].
+
+== Table
+
+.A small table
+[cols="1,2,1", options="header"]
+|===
+| Name | Description | Score
+
+| Alpha | The first letter | 1
+| Beta  | The second letter | 2
+| Gamma | The third letter | 3
+|===
+
+== Image
+
+image::diagram.svg[A sample diagram,400,300]
+
+'''
+
+That's all for this tour. See the AsciiDoc Language Specification in
+[.path]_spec/outline.adoc_ for the authoritative grammar.

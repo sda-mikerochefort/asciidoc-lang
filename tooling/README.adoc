@@ -1,0 +1,171 @@
+= asciidoc-lang/tooling
+:source-highlighter: highlight.js
+:toc: macro
+:toclevels: 2
+
+A pure-Go AsciiDoc processor.
+The module reads AsciiDoc source, validates it (with file/line diagnostics),
+and converts it to modern HTML5.
+
+toc::[]
+
+== Status
+
+`tooling` is a single-binary processor that implements the subset of the
+AsciiDoc language captured in the
+xref:../spec/outline.adoc[Language Specification outline].
+It is intended as a reference for embedding parsers in Go applications and
+for running validation checks in CI pipelines.
+
+== Requirements
+
+* Go 1.26 or newer.
+* No external runtime dependencies.
+
+== Build
+
+[source,shell]
+----
+cd tooling
+go build ./cmd/asciidoc
+----
+
+The resulting `asciidoc` binary supports three subcommands:
+
+[cols="1,3", options="header"]
+|===
+| Command | Purpose
+
+| `convert`
+| Parse an AsciiDoc file and emit HTML5. Use `-o -` to write to stdout.
+
+| `validate`
+| Parse the file and print only the diagnostics report.
+  Exit code 1 indicates errors (or warnings under `--strict`).
+
+| `dump-ast`
+| Emit the parsed document as JSON for debugging and tooling integration.
+|===
+
+== Usage examples
+
+[source,shell]
+----
+# convert to HTML, writing alongside the input
+asciidoc convert testdata/sample.adoc
+
+# stream to stdout, body only, no default CSS
+asciidoc convert -o - --embedded --no-css testdata/sample.adoc
+
+# treat any warning as an error
+asciidoc validate --strict testdata/sample.adoc
+
+# override or define a document attribute on the command line
+asciidoc convert -a source-language=ruby -a toc testdata/sample.adoc
+----
+
+== Diagnostics
+
+The validator surfaces issues with `file:line` precision so editors can
+jump straight to the offending source. Example:
+
+[listing]
+----
+broken.adoc:5: warning [section-level-skipped]: section level jumps from 1 to 3
+    | ==== Section 2 (skipped a level)
+    = hint: AsciiDoc requires section levels to increase by exactly 1.
+broken.adoc:15: error [unclosed-block]: unclosed listing block (missing matching '----')
+    | ----
+----
+
+The current ruleset includes:
+
+* `unclosed-block` -- a delimited block was never closed.
+* `section-level-skipped` -- two consecutive heading levels differ by > 1.
+* `duplicate-id` -- the same id appears on two blocks.
+* `unresolved-xref` -- a cross-reference points at an unknown id.
+* `image-missing-target` -- `image::[]` macro without a target.
+* `include-not-found` / `include-depth-exceeded` -- preprocessor diagnostics.
+
+Run `asciidoc validate --strict` in CI to fail on any of the above.
+
+== Package layout
+
+[cols="1,3", options="header"]
+|===
+| Package | Responsibility
+
+| `ast`       | Node types for the parsed document model (Document, Section,
+                Paragraph, List, Table, inline nodes, etc).
+| `parser`    | Two-phase parser: preprocessor (includes/conditionals) then
+                a recursive-descent block + inline parser.
+| `validator` | Diagnostic record types plus the post-parse structural pass
+                (id collisions, level jumps, dangling xrefs).
+| `html`      | HTML5 renderer; emits Asciidoctor-compatible class names so
+                existing stylesheets keep working.
+| `cmd/asciidoc` | CLI front-end (convert / validate / dump-ast).
+|===
+
+== Embedding the processor
+
+[source,go]
+----
+import (
+    "os"
+    "github.com/eclipse/asciidoc-lang/tooling/html"
+    "github.com/eclipse/asciidoc-lang/tooling/parser"
+)
+
+doc, report, err := parser.ParseFile("README.adoc", parser.Options{})
+if err != nil {
+    log.Fatal(err)
+}
+report.Render(os.Stderr)
+_ = html.Render(os.Stdout, doc, html.Options{Standalone: true})
+----
+
+== Supported syntax
+
+* Document header (title, subtitle, author/revision lines, attribute entries)
+* Sections of any level (`=`/`==`/...), auto-generated ids honoring
+  `idprefix` and `idseparator`
+* Paragraphs (including literal paragraphs), block titles, and block
+  attribute lines (positional + named + shorthand `#id.role%opt`)
+* Delimited blocks: example (`====`), sidebar (`****`), quote / verse
+  (`____`), listing / source (`----`), literal (`....`), passthrough
+  (`++++`), open (`--`), table (`|===`)
+* Block macros: `image::`, `video::`, `audio::`, `toc::`, page break
+  (`+<<<+`), thematic break (`'''`)
+* Lists: ordered, unordered (multi-level), checklist, description list,
+  with `+` continuations attaching adjacent blocks to a list item
+* Tables: PSV format, header / footer / cols spec
+* Admonitions: `NOTE:` / `TIP:` / `WARNING:` / `CAUTION:` / `IMPORTANT:` as
+  inline paragraph or as styled example block
+* Inline formatting: strong, emphasis, mono, super, sub, mark; constrained
+  and unconstrained forms; hard line breaks (` +` at line end)
+* Inline macros: `link:`, `mailto:`, `image:`, `xref:`, `footnote:`,
+  `kbd:`, `btn:`; bare URL autolinks
+* Cross-references (`+<<id>>+`, `xref:id[label]`) with validation
+* Inline anchors (`+[[id]]+`, `[#id]`), spans (`[.role]#text#`),
+  passthroughs (`+pass+`, `+++raw+++`)
+* Character substitutions: `(C)`, `(R)`, `(TM)`, `->`, `=>`, `<-`, `<=`,
+  `...`, ` -- `
+* Preprocessor: `include::file[]`, `ifdef`/`ifndef`/`ifeval`/`endif`
+* `safe-mode` levels: `secure`, `safe` (default), `unsafe`
+
+== Limitations
+
+The processor is intentionally focused on the structural language. The
+following features are tracked for future work and currently degrade
+gracefully (a warning is logged or the markup is left as plain text):
+
+* STEM blocks (LaTeX / AsciiMath) -- passthrough only
+* `csv` / `dsv` table formats
+* Bibliography / glossary / index special sections
+* Counter and conditional `ifeval::` expression evaluation
+* Callouts (`<1>` markers inside listings linked to a callout list)
+
+== License
+
+This module is distributed under the terms of the
+xref:../LICENSE[Eclipse Public License v2.0], matching the parent project.

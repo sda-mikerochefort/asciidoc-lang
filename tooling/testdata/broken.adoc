@@ -1,0 +1,16 @@
+= Document With Issues
+
+== Section 1
+
+==== Section 2 (skipped a level)
+
+A reference to a <<missing>> anchor.
+
+[#dup]
+== Duplicate ID Section
+
+[#dup]
+== Another Section Same ID
+
+----
+this listing block is never closed
