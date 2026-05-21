@@ -5,7 +5,7 @@
 
 A pure-Go AsciiDoc processor.
 The module reads AsciiDoc source, validates it (with file/line diagnostics),
-and converts it to modern HTML5.
+and converts it to modern HTML5, EPUB 3.3, or PDF 2.0.
 
 toc::[]
 
@@ -37,7 +37,8 @@ The resulting `asciidoc` binary supports three subcommands:
 | Command | Purpose
 
 | `convert`
-| Parse an AsciiDoc file and emit HTML5. Use `-o -` to write to stdout.
+| Parse an AsciiDoc file and emit HTML5, EPUB 3.3, or PDF 2.0
+  (select via `--format`). Use `-o -` to write to stdout.
 
 | `validate`
 | Parse the file and print only the diagnostics report.
@@ -54,7 +55,13 @@ The resulting `asciidoc` binary supports three subcommands:
 # convert to HTML, writing alongside the input
 asciidoc convert testdata/sample.adoc
 
-# stream to stdout, body only, no default CSS
+# produce an EPUB 3.3 publication
+asciidoc convert --format epub testdata/sample.adoc
+
+# produce a PDF 2.0 file
+asciidoc convert --format pdf testdata/sample.adoc
+
+# stream HTML to stdout, body only, no default CSS
 asciidoc convert -o - --embedded --no-css testdata/sample.adoc
 
 # treat any warning as an error
@@ -63,6 +70,33 @@ asciidoc validate --strict testdata/sample.adoc
 # override or define a document attribute on the command line
 asciidoc convert -a source-language=ruby -a toc testdata/sample.adoc
 ----
+
+== Output formats
+
+[cols="1,3", options="header"]
+|===
+| Format | Notes
+
+| `html`
+| Standalone HTML5 document with an inline stylesheet by default; use
+  `--embedded` to emit only the body fragment for embedding in another
+  page. Class names match Asciidoctor (`sect1`, `paragraph`, `listingblock`,
+  `admonitionblock`, ...).
+
+| `epub`
+| EPUB 3.3 archive. The publication contains the mandatory `mimetype`
+  entry (stored, first in the zip), `META-INF/container.xml`, an OPF
+  package document with Dublin Core metadata, an XHTML navigation
+  document with `epub:type="toc"` (and a `landmarks` nav), a stylesheet,
+  and one XHTML content file per top-level section.
+
+| `pdf`
+| PDF 2.0 (ISO 32000-2:2020). The renderer emits the file from scratch:
+  catalog (with `/Version /2.0` and `/Lang`), a pages tree, per-page
+  content streams, link annotations for inline URLs, and an outline
+  dictionary mirroring the section hierarchy. Only Standard 14 fonts are
+  used so the document is self-contained without embedded font files.
+|===
 
 == Diagnostics
 
@@ -103,6 +137,10 @@ Run `asciidoc validate --strict` in CI to fail on any of the above.
                 (id collisions, level jumps, dangling xrefs).
 | `html`      | HTML5 renderer; emits Asciidoctor-compatible class names so
                 existing stylesheets keep working.
+| `epub`      | EPUB 3.3 packager; reuses the html renderer per chapter and
+                wraps the output with OPF + nav + container metadata.
+| `pdf`       | PDF 2.0 renderer; flow-layout engine, Standard 14 fonts,
+                outlines, link annotations, no third-party dependencies.
 | `cmd/asciidoc` | CLI front-end (convert / validate / dump-ast).
 |===
 

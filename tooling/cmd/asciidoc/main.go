@@ -19,8 +19,10 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/eclipse/asciidoc-lang/tooling/epub"
 	"github.com/eclipse/asciidoc-lang/tooling/html"
 	"github.com/eclipse/asciidoc-lang/tooling/parser"
+	"github.com/eclipse/asciidoc-lang/tooling/pdf"
 )
 
 func main() {
@@ -59,28 +61,30 @@ Usage:
   asciidoc dump-ast          <file.adoc>  Print the AST as JSON (for debugging).
 
 Common flags (convert/validate):
-  -o, --output <path>      Output path (default: replaces .adoc with .html, or stdout).
+  -o, --output <path>      Output path (default: derived from input, or stdout with "-").
   -a, --attribute name=val Set or override a document attribute (repeatable).
       --base-dir <path>    Base directory for include:: resolution.
       --safe-mode <mode>   safe (default), secure, or unsafe.
       --strict             Treat warnings as errors (validate, convert).
-      --embedded           Emit only the <body> content (no DOCTYPE wrapper).
-      --no-css             Skip the inline default stylesheet.
-      --lang <code>        HTML lang attribute (default "en").
+      --format <fmt>       Output format: html (default), epub, pdf.
+      --embedded           HTML only: emit only the <body> content.
+      --no-css             HTML/EPUB only: skip the bundled stylesheet.
+      --lang <code>        Output language code (default "en").
       --quiet              Suppress diagnostics on stderr.`)
 }
 
 // flags shared by convert/validate.
 type sharedFlags struct {
-	attrs      attrFlag
-	output     string
-	baseDir    string
-	safeMode   string
-	strict     bool
-	embedded   bool
-	noCSS      bool
-	lang       string
-	quiet      bool
+	attrs    attrFlag
+	output   string
+	baseDir  string
+	safeMode string
+	strict   bool
+	embedded bool
+	noCSS    bool
+	lang     string
+	quiet    bool
+	format   string
 }
 
 func newFlagSet(name string) (*flag.FlagSet, *sharedFlags) {
@@ -97,6 +101,8 @@ func newFlagSet(name string) (*flag.FlagSet, *sharedFlags) {
 	fs.BoolVar(&sf.noCSS, "no-css", false, "skip default stylesheet")
 	fs.StringVar(&sf.lang, "lang", "en", "html lang attribute")
 	fs.BoolVar(&sf.quiet, "quiet", false, "suppress diagnostics on stderr")
+	fs.StringVar(&sf.format, "format", "html", "output format: html, epub, or pdf")
+	fs.StringVar(&sf.format, "f", "html", "output format (shorthand)")
 	return fs, sf
 }
 
@@ -130,9 +136,14 @@ func runConvert(args []string) error {
 		}
 	}
 
+	format := strings.ToLower(sf.format)
+	if format != "html" && format != "epub" && format != "pdf" {
+		return fmt.Errorf("convert: unknown format %q (expected html, epub, or pdf)", sf.format)
+	}
+
 	out := sf.output
 	if out == "" {
-		out = defaultOutput(in)
+		out = defaultOutput(in, format)
 	}
 	var w io.Writer
 	if out == "-" {
@@ -146,15 +157,25 @@ func runConvert(args []string) error {
 		w = f
 	}
 
-	opts := html.Options{
-		Standalone: !sf.embedded,
-		Lang:       sf.lang,
-	}
-	if sf.noCSS {
-		opts.EmbeddedCSS = "/* css disabled */"
-	}
-	if err := html.Render(w, doc, opts); err != nil {
-		return err
+	switch format {
+	case "html":
+		opts := html.Options{
+			Standalone: !sf.embedded,
+			Lang:       sf.lang,
+		}
+		if sf.noCSS {
+			opts.EmbeddedCSS = "/* css disabled */"
+		}
+		return html.Render(w, doc, opts)
+	case "epub":
+		opts := epub.Options{Language: sf.lang}
+		if sf.noCSS {
+			opts.CSS = "/* css disabled */"
+		}
+		return epub.Render(w, doc, opts)
+	case "pdf":
+		opts := pdf.Options{Lang: sf.lang}
+		return pdf.Render(w, doc, opts)
 	}
 	return nil
 }
@@ -235,10 +256,17 @@ func (a *attrFlag) Set(value string) error {
 	return nil
 }
 
-func defaultOutput(in string) string {
+func defaultOutput(in, format string) string {
 	base := filepath.Base(in)
 	if dot := strings.LastIndexByte(base, '.'); dot > 0 {
 		base = base[:dot]
 	}
-	return filepath.Join(filepath.Dir(in), base+".html")
+	ext := ".html"
+	switch format {
+	case "epub":
+		ext = ".epub"
+	case "pdf":
+		ext = ".pdf"
+	}
+	return filepath.Join(filepath.Dir(in), base+ext)
 }
